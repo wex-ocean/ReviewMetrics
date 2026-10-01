@@ -1,1 +1,34 @@
-<p>search works!</p>
+<section class="search">
+  <h1>Find a business, skip the 100 reviews</h1>
+
+  <form (ngSubmit)="onSearch()" class="search-form">
+    <input
+      type="text"
+      name="query"
+      [(ngModel)]="query"
+      maxlength="100"
+      placeholder="Search by name or location (e.g. cafe Thamel)"
+      aria-label="Search businesses"
+    />
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Searching...' : 'Search' }}
+    </button>
+  </form>
+
+  @if (searched() && !loading() && results().length === 0) {
+    <p class="empty">No businesses found.</p>
+  }
+
+  <div class="results">
+    @for (b of results(); track b.placeId) {
+      <a class="card" [routerLink]="['/business', b.placeId]">
+        <h2>{{ b.name }}</h2>
+        <p class="address">{{ b.address }}</p>
+        <p class="meta">★ {{ b.rating }} · {{ b.totalReviews }} reviews</p>
+        @if (b.summary) {
+          <span class="badge" [class]="b.summary.sentiment">{{ b.summary.sentiment }}</span>
+        }
+      </a>
+    }
+  </div>
+</section>

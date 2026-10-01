@@ -1,1 +1,8 @@
 /* You can add global styles to this file, and also import other style files */
+body { margin: 0; font-family: system-ui, sans-serif; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 1.5rem; border-bottom: 1px solid #e2e2e2;
+  .brand { font-weight: 700; font-size: 1.2rem; text-decoration: none; color: #4f46e5; }
+  nav a { margin-left: 1rem; text-decoration: none; color: #333; }
+}
