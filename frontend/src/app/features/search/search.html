@@ -22,7 +22,18 @@
   <div class="results">
     @for (b of results(); track b.placeId) {
       <a class="card" [routerLink]="['/business', b.placeId]">
-        <h2>{{ b.name }}</h2>
+        <div class="card-header">
+          <h2>{{ b.name }}</h2>
+          <button
+            type="button"
+            class="bookmark-toggle"
+            [class.active]="bookmarkService.isBookmarked(b.placeId)"
+            [attr.aria-label]="bookmarkService.isBookmarked(b.placeId) ? 'Remove from bookmarks' : 'Add to bookmarks'"
+            [attr.aria-pressed]="bookmarkService.isBookmarked(b.placeId)"
+            (click)="onToggleBookmark(b.placeId, $event)">
+            {{ bookmarkService.isBookmarked(b.placeId) ? '★' : '☆' }}
+          </button>
+        </div>
         <p class="address">{{ b.address }}</p>
         <p class="meta">★ {{ b.rating }} · {{ b.totalReviews }} reviews</p>
         @if (b.summary) {

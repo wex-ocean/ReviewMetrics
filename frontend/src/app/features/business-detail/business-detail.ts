@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BusinessService } from '../../core/services/business.service';
+import { BookmarkService } from '../../core/services/bookmark.service';
+import { AuthService } from '../../core/services/auth';
 import { Business } from '../../shared/models/business.model';
 
 @Component({
@@ -13,7 +15,10 @@ import { Business } from '../../shared/models/business.model';
 })
 export class BusinessDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
+  readonly bookmarkService = inject(BookmarkService);
+  private readonly authService = inject(AuthService);
 
   readonly business = signal<Business | null>(null);
   readonly loading = signal<boolean>(true);
@@ -119,6 +124,17 @@ export class BusinessDetail implements OnInit {
   getStars(rating: number): string {
     const rounded = Math.round(rating);
     return '★'.repeat(Math.max(0, Math.min(5, rounded)));
+  }
+
+  onToggleBookmark(placeId: string): void {
+    if (!this.authService.isLoggedIn()) {
+      this.router.navigate(['/login'], {
+        queryParams: { returnUrl: this.router.url },
+      });
+      return;
+    }
+
+    this.bookmarkService.toggle(placeId).subscribe();
   }
 
   private setupCharts(b: Business): void {

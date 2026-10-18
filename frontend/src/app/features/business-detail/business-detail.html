@@ -38,6 +38,16 @@
           </div>
           <div class="rating-count">{{ b.totalReviews }} verified reviews</div>
         </div>
+        <button
+          type="button"
+          class="btn-bookmark"
+          [class.active]="bookmarkService.isBookmarked(b.placeId)"
+          [attr.aria-label]="bookmarkService.isBookmarked(b.placeId) ? 'Remove from bookmarks' : 'Add to bookmarks'"
+          [attr.aria-pressed]="bookmarkService.isBookmarked(b.placeId)"
+          (click)="onToggleBookmark(b.placeId)">
+          <span class="star-icon">{{ bookmarkService.isBookmarked(b.placeId) ? '★' : '☆' }}</span>
+          <span>{{ bookmarkService.isBookmarked(b.placeId) ? 'Saved' : 'Bookmark' }}</span>
+        </button>
         <a [routerLink]="['/compare']" [queryParams]="{ a: b.placeId }" class="btn-compare">
           ⚖ Compare
         </a>

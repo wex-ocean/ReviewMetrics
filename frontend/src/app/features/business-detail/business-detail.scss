@@ -22,11 +22,22 @@
 .business-address { margin: 0; color: #64748b; font-size: .92rem; }
 .header-actions { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
 .header-rating-box { display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
-.btn-compare {
+.btn-compare, .btn-bookmark {
   display: inline-flex; align-items: center; gap: .3rem; padding: .45rem .85rem;
-  background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; border-radius: 8px;
-  text-decoration: none; font-size: .85rem; font-weight: 600;
+  border-radius: 8px; font-size: .85rem; font-weight: 600; text-decoration: none;
+}
+.btn-compare {
+  background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;
   &:hover { background: #e0e7ff; }
+}
+.btn-bookmark {
+  background: #fff; color: #475569; border: 1px solid #cbd5e1; cursor: pointer;
+  .star-icon { font-size: 1rem; color: #94a3b8; }
+  &:hover { background: #f8fafc; }
+  &.active {
+    background: #fffbeb; border-color: #fde68a; color: #92400e;
+    .star-icon { color: #f59e0b; }
+  }
 }
 .rating-badge {
   display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; background: #fffbeb;

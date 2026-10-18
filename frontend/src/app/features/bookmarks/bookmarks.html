@@ -1,1 +1,73 @@
-<p>bookmarks works!</p>
+<section class="bookmarks-container">
+  <header class="bookmarks-header">
+    <div>
+      <h1>Saved Businesses</h1>
+      <p class="subtitle">Your personal collection of bookmarked places and review metrics.</p>
+    </div>
+    @if (businesses().length > 0) {
+      <span class="count-badge">{{ businesses().length }} saved</span>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="state-card loading-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading your saved businesses...</p>
+    </div>
+  } @else if (error()) {
+    <div class="state-card error-state">
+      <div class="state-icon" aria-hidden="true">⚠️</div>
+      <h2>Something went wrong</h2>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-primary" (click)="loadBookmarks()">Try Again</button>
+    </div>
+  } @else if (businesses().length === 0) {
+    <!-- Empty State -->
+    <div class="state-card empty-state">
+      <div class="state-icon" aria-hidden="true">📑</div>
+      <h2>No bookmarks yet</h2>
+      <p>You haven't bookmarked any businesses yet. Explore businesses and star your favorites!</p>
+      <a routerLink="/search" class="btn-primary">Explore Businesses</a>
+    </div>
+  } @else {
+    <!-- Grid of Saved Business Cards -->
+    <div class="bookmarks-grid">
+      @for (b of businesses(); track b.placeId) {
+        <article class="bookmark-card">
+          <div class="card-top">
+            <h2 class="biz-name">
+              <a [routerLink]="['/business', b.placeId]">{{ b.name }}</a>
+            </h2>
+            <button
+              type="button"
+              class="btn-remove"
+              [attr.aria-label]="'Remove ' + b.name + ' from bookmarks'"
+              (click)="onRemove(b.placeId)">
+              ✕ Remove
+            </button>
+          </div>
+
+          <p class="biz-address">📍 {{ b.address }}</p>
+
+          <div class="biz-meta">
+            <span class="rating-text">★ {{ b.rating.toFixed(1) }}</span>
+            <span class="separator">·</span>
+            <span class="reviews-count">{{ b.totalReviews }} reviews</span>
+            @if (b.summary) {
+              <span class="badge" [class]="b.summary.sentiment">{{ b.summary.sentiment }}</span>
+            }
+          </div>
+
+          <div class="card-actions">
+            <a [routerLink]="['/business', b.placeId]" class="btn-detail">
+              View Details →
+            </a>
+            <a [routerLink]="['/compare']" [queryParams]="{ a: b.placeId }" class="btn-compare">
+              ⚖ Compare
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
