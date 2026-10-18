@@ -1,1 +1,164 @@
-<p>business-detail works!</p>
+<div class="business-detail-container">
+  @if (loading()) {
+    <div class="state-card loading-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading business details...</p>
+    </div>
+  } @else if (notFound()) {
+    <div class="state-card not-found-state">
+      <div class="state-icon not-found-icon" aria-hidden="true">🔍</div>
+      <h2>Business Not Found</h2>
+      <p>We could not find any business matching this identifier.</p>
+      <a routerLink="/search" class="btn-primary">Back to Search</a>
+    </div>
+  } @else if (error()) {
+    <div class="state-card error-state">
+      <div class="state-icon error-icon" aria-hidden="true">⚠️</div>
+      <h2>Unable to Load Business</h2>
+      <p class="error-message">{{ error() }}</p>
+      <a routerLink="/search" class="btn-secondary">Return to Search</a>
+    </div>
+  } @else if (business(); as b) {
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/search">← Back to Search</a>
+    </nav>
+
+    <!-- Header Section -->
+    <header class="business-header">
+      <div class="header-main">
+        <h1 class="business-name">{{ b.name }}</h1>
+        <p class="business-address">📍 {{ b.address }}</p>
+      </div>
+      <div class="header-rating-box">
+        <div class="rating-badge">
+          <span class="rating-number">{{ b.rating.toFixed(1) }}</span>
+          <span class="rating-star">★</span>
+        </div>
+        <div class="rating-count">{{ b.totalReviews }} verified reviews</div>
+      </div>
+    </header>
+
+    <!-- AI Summary Card -->
+    @if (b.summary) {
+      <section class="ai-summary-card">
+        <div class="summary-header">
+          <div class="summary-title-group">
+            <span class="ai-pill">✨ AI Summary</span>
+            <span class="badge" [class]="b.summary.sentiment">{{ b.summary.sentiment }}</span>
+          </div>
+          <span class="summary-score">Sentiment Score: {{ (b.summary.score * 100).toFixed(0) }}%</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-column praises">
+            <h3 class="column-title">Top Praises</h3>
+            @if (b.summary.praises.length > 0) {
+              <ul class="summary-list">
+                @for (praise of b.summary.praises; track praise) {
+                  <li class="summary-item">
+                    <span class="praise-icon">✓</span>
+                    <span>{{ praise }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No key praises highlighted.</p>
+            }
+          </div>
+
+          <div class="summary-column complaints">
+            <h3 class="column-title">Top Complaints</h3>
+            @if (b.summary.complaints.length > 0) {
+              <ul class="summary-list">
+                @for (complaint of b.summary.complaints; track complaint) {
+                  <li class="summary-item">
+                    <span class="complaint-icon">!</span>
+                    <span>{{ complaint }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No frequent complaints reported.</p>
+            }
+          </div>
+        </div>
+
+        <div class="summary-footer">
+          <small class="muted">Generated on {{ b.summary.generatedAt }}</small>
+        </div>
+      </section>
+    }
+
+    <!-- Analytics Charts Grid -->
+    <section class="charts-section">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Rating Breakdown</h2>
+          <span class="chart-subtitle">Distribution across 1 to 5 star ratings</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="breakdownChartData"
+            [options]="breakdownChartOptions"
+            [type]="'bar'">
+          </canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Rating Trend</h2>
+          <span class="chart-subtitle">Monthly rolling average</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="trendChartData"
+            [options]="trendChartOptions"
+            [type]="'line'">
+          </canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section class="reviews-section">
+      <div class="reviews-header">
+        <div>
+          <h2>Customer Reviews</h2>
+          <p class="reviews-subtitle">What recent customers are saying</p>
+        </div>
+        <span class="reviews-count-badge">{{ b.reviews?.length ?? 0 }} reviews listed</span>
+      </div>
+
+      @if (b.reviews && b.reviews.length > 0) {
+        <div class="reviews-list">
+          @for (review of b.reviews; track review.author + review.publishedAt) {
+            <article class="review-card">
+              <div class="review-top">
+                <div class="author-info">
+                  <div class="author-avatar" aria-hidden="true">
+                    {{ review.author.charAt(0) }}
+                  </div>
+                  <div>
+                    <h3 class="author-name">{{ review.author }}</h3>
+                    <time class="review-date">{{ review.publishedAt }}</time>
+                  </div>
+                </div>
+                <div class="review-rating" [attr.aria-label]="review.rating + ' stars'">
+                  <span class="stars-text">{{ getStars(review.rating) }}</span>
+                  <span class="score-number">{{ review.rating }}/5</span>
+                </div>
+              </div>
+              <p class="review-text">{{ review.text }}</p>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="empty-reviews">No reviews available yet for this business.</p>
+      }
+    </section>
+  }
+</div>
