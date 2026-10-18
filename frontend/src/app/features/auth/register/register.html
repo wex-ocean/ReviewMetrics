@@ -1,1 +1,121 @@
-<p>register works!</p>
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Create an account</h1>
+      <p class="subtitle">Join ReviewMetrics to save your favorite businesses and compare review sentiments.</p>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        <span>⚠️ {{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate class="auth-form">
+      <!-- Name Field -->
+      <div class="form-group">
+        <label for="name">Full name</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          autocomplete="name"
+          placeholder="e.g. John Doe"
+          [class.invalid]="registerForm.controls.name.touched && registerForm.controls.name.invalid"
+        />
+        @if (registerForm.controls.name.touched && registerForm.controls.name.invalid) {
+          <div class="inline-error">
+            @if (registerForm.controls.name.errors?.['required']) {
+              <span>Full name is required.</span>
+            } @else if (registerForm.controls.name.errors?.['minlength'] || registerForm.controls.name.errors?.['maxlength']) {
+              <span>Name must be between 2 and 50 characters.</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Email Field -->
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [class.invalid]="registerForm.controls.email.touched && registerForm.controls.email.invalid"
+        />
+        @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+          <div class="inline-error">
+            @if (registerForm.controls.email.errors?.['required']) {
+              <span>Email is required.</span>
+            } @else if (registerForm.controls.email.errors?.['email']) {
+              <span>Please enter a valid email address.</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          placeholder="At least 8 chars, letter & number"
+          [class.invalid]="registerForm.controls.password.touched && registerForm.controls.password.invalid"
+        />
+        @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+          <div class="inline-error">
+            @if (registerForm.controls.password.errors?.['required']) {
+              <span>Password is required.</span>
+            } @else if (registerForm.controls.password.errors?.['minlength'] || registerForm.controls.password.errors?.['pattern']) {
+              <span>Password must be at least 8 characters with at least one letter and one number.</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Confirm Password Field -->
+      <div class="form-group">
+        <label for="confirmPassword">Confirm password</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          placeholder="Re-enter your password"
+          [class.invalid]="registerForm.controls.confirmPassword.touched && (registerForm.controls.confirmPassword.invalid || registerForm.errors?.['passwordMismatch'])"
+        />
+        @if (registerForm.controls.confirmPassword.touched) {
+          <div class="inline-error">
+            @if (registerForm.controls.confirmPassword.errors?.['required']) {
+              <span>Please confirm your password.</span>
+            } @else if (registerForm.errors?.['passwordMismatch']) {
+              <span>Passwords do not match.</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        class="btn-submit"
+        [disabled]="registerForm.invalid || loading()">
+        {{ loading() ? 'Creating account...' : 'Create account' }}
+      </button>
+    </form>
+
+    <footer class="auth-footer">
+      <p>
+        Already have an account?
+        <a [routerLink]="['/login']" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null">
+          Sign in
+        </a>
+      </p>
+    </footer>
+  </div>
+</div>

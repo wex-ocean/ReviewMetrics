@@ -1,9 +1,15 @@
 <header class="topbar">
   <a routerLink="/search" class="brand">ReviewMetrics</a>
-  <nav>
+  <nav class="nav-links">
     <a routerLink="/compare">Compare</a>
     <a routerLink="/bookmarks">Bookmarks</a>
-    <a routerLink="/login">Login</a>
+    @if (authService.isLoggedIn()) {
+      <span class="user-greeting">Hi, {{ authService.user()?.name }}</span>
+      <button type="button" class="btn-logout" (click)="onLogout()">Logout</button>
+    } @else {
+      <a routerLink="/login">Login</a>
+      <a routerLink="/register" class="btn-register-link">Register</a>
+    }
   </nav>
 </header>
 <main><router-outlet /></main>
