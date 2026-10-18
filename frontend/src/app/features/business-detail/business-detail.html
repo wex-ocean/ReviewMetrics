@@ -30,12 +30,17 @@
         <h1 class="business-name">{{ b.name }}</h1>
         <p class="business-address">📍 {{ b.address }}</p>
       </div>
-      <div class="header-rating-box">
-        <div class="rating-badge">
-          <span class="rating-number">{{ b.rating.toFixed(1) }}</span>
-          <span class="rating-star">★</span>
+      <div class="header-actions">
+        <div class="header-rating-box">
+          <div class="rating-badge">
+            <span class="rating-number">{{ b.rating.toFixed(1) }}</span>
+            <span class="rating-star">★</span>
+          </div>
+          <div class="rating-count">{{ b.totalReviews }} verified reviews</div>
         </div>
-        <div class="rating-count">{{ b.totalReviews }} verified reviews</div>
+        <a [routerLink]="['/compare']" [queryParams]="{ a: b.placeId }" class="btn-compare">
+          ⚖ Compare
+        </a>
       </div>
     </header>
 

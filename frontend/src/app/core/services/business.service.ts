@@ -90,4 +90,9 @@ export class BusinessService {
   getById(placeId: string): Observable<Business | undefined> {
     return of(MOCK_BUSINESSES.find(b => b.placeId === placeId)).pipe(delay(400));
   }
+
+  getAll(): Observable<Business[]> {
+    return of(MOCK_BUSINESSES).pipe(delay(200));
+  }
 }
+

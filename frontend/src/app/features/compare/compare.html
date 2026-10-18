@@ -1,1 +1,243 @@
-<p>compare works!</p>
+<div class="compare-container">
+  <div class="compare-top">
+    <h1>Compare Businesses</h1>
+    <p class="subtitle">Select two businesses to compare ratings, customer feedback, and AI sentiment side by side.</p>
+  </div>
+
+  @if (notice()) {
+    <div class="notice-banner" role="status">
+      <span>ℹ️ {{ notice() }}</span>
+    </div>
+  }
+
+  <!-- Selectors Bar -->
+  <section class="selectors-card">
+    <div class="selector-group">
+      <label for="selectA">Business A</label>
+      <select
+        #selectA
+        id="selectA"
+        [value]="selectedIdA()"
+        (change)="onSelectA(selectA.value)">
+        <option value="">-- Choose first business --</option>
+        @for (b of allBusinesses(); track b.placeId) {
+          <option [value]="b.placeId" [disabled]="b.placeId === selectedIdB()">
+            {{ b.name }} (★ {{ b.rating }})
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="vs-badge" aria-hidden="true">VS</div>
+
+    <div class="selector-group">
+      <label for="selectB">Business B</label>
+      <select
+        #selectB
+        id="selectB"
+        [value]="selectedIdB()"
+        (change)="onSelectB(selectB.value)">
+        <option value="">-- Choose second business --</option>
+        @for (b of allBusinesses(); track b.placeId) {
+          <option [value]="b.placeId" [disabled]="b.placeId === selectedIdA()">
+            {{ b.name }} (★ {{ b.rating }})
+          </option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="state-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading comparison data...</p>
+    </div>
+  } @else if (!businessA() && !businessB()) {
+    <!-- Nothing Selected State -->
+    <div class="state-card empty-state">
+      <div class="state-icon" aria-hidden="true">⚖️</div>
+      <h2>Select Two Businesses to Compare</h2>
+      <p>Use the dropdowns above to choose two businesses and analyze their performance side by side.</p>
+    </div>
+  } @else if (!businessA() || !businessB()) {
+    <!-- Only One Selected State -->
+    <div class="state-card partial-state">
+      <div class="state-icon" aria-hidden="true">👉</div>
+      <h2>Pick a Second Business</h2>
+      <p>Select another business from the dropdown above to complete the side-by-side comparison and view charts.</p>
+      <div class="partial-preview">
+        @if (businessA(); as a) {
+          <div class="mini-card">
+            <span class="mini-label">Selected A:</span>
+            <strong>{{ a.name }}</strong> (★ {{ a.rating }})
+          </div>
+        }
+        @if (businessB(); as b) {
+          <div class="mini-card">
+            <span class="mini-label">Selected B:</span>
+            <strong>{{ b.name }}</strong> (★ {{ b.rating }})
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- Both Selected: Side by Side Comparison -->
+    @let a = businessA()!;
+    @let b = businessB()!;
+
+    <section class="side-by-side-grid">
+      <!-- Business A Card -->
+      <article class="compare-card card-a">
+        <header class="card-header">
+          <div class="entity-tag tag-a">Business A</div>
+          <h2 class="biz-name">
+            <a [routerLink]="['/business', a.placeId]">{{ a.name }}</a>
+          </h2>
+          <p class="biz-address">📍 {{ a.address }}</p>
+        </header>
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+          <div class="metric-box">
+            <span class="metric-label">Average Rating</span>
+            <div class="metric-value">
+              <span>★ {{ a.rating.toFixed(1) }}</span>
+              @if (isRatingWinner('A')) {
+                <span class="winner-badge">★ Winner</span>
+              }
+            </div>
+            <span class="metric-sub">{{ a.totalReviews }} reviews</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="metric-label">AI Sentiment Score</span>
+            <div class="metric-value">
+              <span>{{ ((a.summary?.score ?? 0) * 100).toFixed(0) }}%</span>
+              @if (isSentimentWinner('A')) {
+                <span class="winner-badge">★ Winner</span>
+              }
+            </div>
+            @if (a.summary) {
+              <span class="badge" [class]="a.summary.sentiment">{{ a.summary.sentiment }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Feedback Highlights -->
+        @if (a.summary) {
+          <div class="feedback-section">
+            <div class="feedback-block">
+              <h3>Top Praises</h3>
+              <ul>
+                @for (praise of a.summary.praises; track praise) {
+                  <li><span class="praise-icon">✓</span> {{ praise }}</li>
+                }
+              </ul>
+            </div>
+            <div class="feedback-block">
+              <h3>Top Complaints</h3>
+              <ul>
+                @for (complaint of a.summary.complaints; track complaint) {
+                  <li><span class="complaint-icon">!</span> {{ complaint }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </article>
+
+      <!-- Business B Card -->
+      <article class="compare-card card-b">
+        <header class="card-header">
+          <div class="entity-tag tag-b">Business B</div>
+          <h2 class="biz-name">
+            <a [routerLink]="['/business', b.placeId]">{{ b.name }}</a>
+          </h2>
+          <p class="biz-address">📍 {{ b.address }}</p>
+        </header>
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+          <div class="metric-box">
+            <span class="metric-label">Average Rating</span>
+            <div class="metric-value">
+              <span>★ {{ b.rating.toFixed(1) }}</span>
+              @if (isRatingWinner('B')) {
+                <span class="winner-badge">★ Winner</span>
+              }
+            </div>
+            <span class="metric-sub">{{ b.totalReviews }} reviews</span>
+          </div>
+
+          <div class="metric-box">
+            <span class="metric-label">AI Sentiment Score</span>
+            <div class="metric-value">
+              <span>{{ ((b.summary?.score ?? 0) * 100).toFixed(0) }}%</span>
+              @if (isSentimentWinner('B')) {
+                <span class="winner-badge">★ Winner</span>
+              }
+            </div>
+            @if (b.summary) {
+              <span class="badge" [class]="b.summary.sentiment">{{ b.summary.sentiment }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Feedback Highlights -->
+        @if (b.summary) {
+          <div class="feedback-section">
+            <div class="feedback-block">
+              <h3>Top Praises</h3>
+              <ul>
+                @for (praise of b.summary.praises; track praise) {
+                  <li><span class="praise-icon">✓</span> {{ praise }}</li>
+                }
+              </ul>
+            </div>
+            <div class="feedback-block">
+              <h3>Top Complaints</h3>
+              <ul>
+                @for (complaint of b.summary.complaints; track complaint) {
+                  <li><span class="complaint-icon">!</span> {{ complaint }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </article>
+    </section>
+
+    <!-- Combined Comparison Charts -->
+    <section class="compare-charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Rating Breakdown Comparison</h2>
+          <span>Grouped distribution across star ratings</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="breakdownChartData"
+            [options]="breakdownChartOptions"
+            [type]="'bar'">
+          </canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Rating Trend Comparison</h2>
+          <span>Historical monthly average progression</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="trendChartData"
+            [options]="trendChartOptions"
+            [type]="'line'">
+          </canvas>
+        </div>
+      </div>
+    </section>
+  }
+</div>
