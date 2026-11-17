@@ -3,6 +3,8 @@ package com.reviewmetrics.repository;
 import com.reviewmetrics.domain.Bookmark;
 import com.reviewmetrics.domain.BookmarkId;
 import com.reviewmetrics.domain.Business;
+import com.reviewmetrics.domain.RatingSnapshot;
+import com.reviewmetrics.domain.Review;
 import com.reviewmetrics.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +38,12 @@ class RepositoryTests {
 
     @Autowired
     private BookmarkRepository bookmarkRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private RatingSnapshotRepository ratingSnapshotRepository;
 
     @Test
     void testSaveAndFindEntities() {
@@ -114,5 +127,92 @@ class RepositoryTests {
         Page<Business> underscoreMatch = businessRepository.findByNameContainingIgnoreCase("Super_", PageRequest.of(0, 10));
         assertThat(underscoreMatch.getContent()).extracting(Business::getName)
                 .containsExactly("Super_Mart");
+    }
+
+    @Test
+    void testGroupedRatingCountAndPagedReviewsAndSnapshots() {
+        Business business = new Business();
+        business.setPlaceId("place_detail_test");
+        business.setName("Detail Test Cafe");
+        business.setRating(new BigDecimal("4.0"));
+        business.setReviewCount(3);
+        business = businessRepository.save(business);
+
+        Instant t1 = Instant.parse("2026-01-01T10:00:00Z");
+        Instant t2 = Instant.parse("2026-01-02T10:00:00Z");
+        Instant t3 = Instant.parse("2026-01-03T10:00:00Z");
+
+        Review r1 = new Review();
+        r1.setBusiness(business);
+        r1.setAuthorName("User1");
+        r1.setRating((short) 5);
+        r1.setPublishedAt(t1);
+        reviewRepository.save(r1);
+
+        Review r2 = new Review();
+        r2.setBusiness(business);
+        r2.setAuthorName("User2");
+        r2.setRating((short) 5);
+        r2.setPublishedAt(t2);
+        reviewRepository.save(r2);
+
+        Review r3 = new Review();
+        r3.setBusiness(business);
+        r3.setAuthorName("User3");
+        r3.setRating((short) 3);
+        r3.setPublishedAt(t3);
+        reviewRepository.save(r3);
+
+        // Grouped count by rating
+        List<Object[]> grouped = reviewRepository.countReviewsGroupedByRating(business.getId());
+        Map<Integer, Long> counts = new HashMap<>();
+        for (Object[] row : grouped) {
+            counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+        }
+        assertThat(counts.get(5)).isEqualTo(2L);
+        assertThat(counts.get(3)).isEqualTo(1L);
+
+        // Paged reviews: newest first and respects limit
+        List<Review> pagedReviews = reviewRepository.findByBusinessIdOrderByPublishedAtDesc(
+                business.getId(),
+                PageRequest.of(0, 2)
+        );
+        assertThat(pagedReviews).hasSize(2);
+        assertThat(pagedReviews.get(0).getAuthorName()).isEqualTo("User3"); // newest
+        assertThat(pagedReviews.get(1).getAuthorName()).isEqualTo("User2");
+
+        // Paged snapshots: newest first and respects limit
+        LocalDate d1 = LocalDate.of(2026, 1, 1);
+        LocalDate d2 = LocalDate.of(2026, 1, 2);
+        LocalDate d3 = LocalDate.of(2026, 1, 3);
+
+        RatingSnapshot s1 = new RatingSnapshot();
+        s1.setBusiness(business);
+        s1.setSnapshotDate(d1);
+        s1.setRating(new BigDecimal("4.0"));
+        s1.setReviewCount(1);
+        ratingSnapshotRepository.save(s1);
+
+        RatingSnapshot s2 = new RatingSnapshot();
+        s2.setBusiness(business);
+        s2.setSnapshotDate(d2);
+        s2.setRating(new BigDecimal("4.1"));
+        s2.setReviewCount(2);
+        ratingSnapshotRepository.save(s2);
+
+        RatingSnapshot s3 = new RatingSnapshot();
+        s3.setBusiness(business);
+        s3.setSnapshotDate(d3);
+        s3.setRating(new BigDecimal("4.2"));
+        s3.setReviewCount(3);
+        ratingSnapshotRepository.save(s3);
+
+        List<RatingSnapshot> pagedSnapshots = ratingSnapshotRepository.findByBusinessIdOrderBySnapshotDateDesc(
+                business.getId(),
+                PageRequest.of(0, 2)
+        );
+        assertThat(pagedSnapshots).hasSize(2);
+        assertThat(pagedSnapshots.get(0).getSnapshotDate()).isEqualTo(d3); // newest first
+        assertThat(pagedSnapshots.get(1).getSnapshotDate()).isEqualTo(d2);
     }
 }
