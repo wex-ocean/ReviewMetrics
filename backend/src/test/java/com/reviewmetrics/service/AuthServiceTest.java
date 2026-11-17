@@ -5,21 +5,27 @@ import com.reviewmetrics.exception.ConflictException;
 import com.reviewmetrics.repository.UserRepository;
 import com.reviewmetrics.security.JwtService;
 import com.reviewmetrics.web.dto.AuthResponse;
+import com.reviewmetrics.web.dto.LoginRequest;
 import com.reviewmetrics.web.dto.RegisterRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,7 +44,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        passwordEncoder = new BCryptPasswordEncoder(12);
+        passwordEncoder = Mockito.spy(new BCryptPasswordEncoder(4));
         authService = new AuthService(userRepository, passwordEncoder, jwtService);
     }
 
@@ -114,5 +120,72 @@ class AuthServiceTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().getPasswordHash()).isNotNull().isNotBlank();
+    }
+
+    @Test
+    void loginWithCorrectCredentialsReturnsTokenAndUser() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+        user.setName("Alice");
+        user.setEmail("alice@example.com");
+        user.setPasswordHash(passwordEncoder.encode("correctPassword"));
+
+        when(userRepository.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(user)).thenReturn("jwt-token-login");
+
+        LoginRequest request = new LoginRequest("alice@example.com", "correctPassword");
+        AuthResponse response = authService.login(request);
+
+        assertThat(response.token()).isEqualTo("jwt-token-login");
+        assertThat(response.user().id()).isEqualTo(user.getId());
+        assertThat(response.user().name()).isEqualTo("Alice");
+        assertThat(response.user().email()).isEqualTo("alice@example.com");
+    }
+
+    @Test
+    void loginWithWrongPasswordThrowsBadCredentialsException() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+        user.setName("Alice");
+        user.setEmail("alice@example.com");
+        user.setPasswordHash(passwordEncoder.encode("correctPassword"));
+
+        when(userRepository.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
+
+        LoginRequest request = new LoginRequest("alice@example.com", "wrongPassword");
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+    }
+
+    @Test
+    void loginWithUnknownEmailThrowsBadCredentialsExceptionAndCallsMatchesOnDummyHash() {
+        when(userRepository.findByEmailIgnoreCase("unknown@example.com")).thenReturn(Optional.empty());
+
+        LoginRequest request = new LoginRequest("unknown@example.com", "anyPassword");
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+
+        verify(passwordEncoder).matches(eq("anyPassword"), anyString());
+    }
+
+    @Test
+    void loginTrimsAndLowercasesEmailOnLookup() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+        user.setName("Bob");
+        user.setEmail("bob.smith@example.com");
+        user.setPasswordHash(passwordEncoder.encode("correctPassword"));
+
+        when(userRepository.findByEmailIgnoreCase("bob.smith@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(user)).thenReturn("jwt-token-bob");
+
+        LoginRequest request = new LoginRequest("   BOB.Smith@EXAMPLE.com   ", "correctPassword");
+        authService.login(request);
+
+        verify(userRepository).findByEmailIgnoreCase("bob.smith@example.com");
     }
 }

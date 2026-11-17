@@ -8,6 +8,7 @@ import com.reviewmetrics.security.CustomAccessDeniedHandler;
 import com.reviewmetrics.security.CustomAuthenticationEntryPoint;
 import com.reviewmetrics.service.AuthService;
 import com.reviewmetrics.web.dto.AuthResponse;
+import com.reviewmetrics.web.dto.LoginRequest;
 import com.reviewmetrics.web.dto.RegisterRequest;
 import com.reviewmetrics.web.dto.UserResponse;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -191,5 +193,127 @@ class AuthControllerTest {
                         .content(jsonBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("mock-jwt-token-456"));
+    }
+
+    @Test
+    void validLoginReturns200WithTokenAndUserAndNoPasswordOrHashFields() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UserResponse userResponse = new UserResponse(userId, "Alice Smith", "alice@example.com");
+        AuthResponse authResponse = new AuthResponse("mock-jwt-login-token", userResponse);
+
+        when(authService.login(any(LoginRequest.class))).thenReturn(authResponse);
+
+        String jsonBody = """
+                {
+                    "email": "alice@example.com",
+                    "password": "correctPassword"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("mock-jwt-login-token"))
+                .andExpect(jsonPath("$.user.id").value(userId.toString()))
+                .andExpect(jsonPath("$.user.name").value("Alice Smith"))
+                .andExpect(jsonPath("$.user.email").value("alice@example.com"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.user.password").doesNotExist())
+                .andExpect(jsonPath("$.user.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void serviceThrowingBadCredentialsExceptionReturns401WithGenericJsonShapeAndNoHint() throws Exception {
+        when(authService.login(any(LoginRequest.class)))
+                .thenThrow(new BadCredentialsException("Invalid email or password"));
+
+        String jsonBody = """
+                {
+                    "email": "alice@example.com",
+                    "password": "wrongPassword"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"))
+                .andExpect(jsonPath("$.message").value("Unauthorized"))
+                .andExpect(jsonPath("$.path").value("/api/auth/login"))
+                .andExpect(jsonPath("$.fieldErrors").doesNotExist());
+    }
+
+    @Test
+    void blankEmailOnLoginReturns400WithFieldErrors() throws Exception {
+        String jsonBody = """
+                {
+                    "email": "   ",
+                    "password": "password123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.fieldErrors").isArray())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+    }
+
+    @Test
+    void blankPasswordOnLoginReturns400WithFieldErrors() throws Exception {
+        String jsonBody = """
+                {
+                    "email": "alice@example.com",
+                    "password": "   "
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.fieldErrors").isArray())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("password"));
+    }
+
+    @Test
+    void loginEndpointWorksWithoutAuthorizationHeaderAndWithStaleToken() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UserResponse userResponse = new UserResponse(userId, "Bob Jones", "bob@example.com");
+        AuthResponse authResponse = new AuthResponse("mock-jwt-token-login", userResponse);
+
+        when(authService.login(any(LoginRequest.class))).thenReturn(authResponse);
+
+        String jsonBody = """
+                {
+                    "email": "bob@example.com",
+                    "password": "password123"
+                }
+                """;
+
+        // Without Authorization header
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("mock-jwt-token-login"));
+
+        // With stale or invalid Authorization header
+        mockMvc.perform(post("/api/auth/login")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer stale-or-expired-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("mock-jwt-token-login"));
     }
 }

@@ -2,6 +2,7 @@ package com.reviewmetrics.web;
 
 import com.reviewmetrics.service.AuthService;
 import com.reviewmetrics.web.dto.AuthResponse;
+import com.reviewmetrics.web.dto.LoginRequest;
 import com.reviewmetrics.web.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,5 +31,14 @@ public class AuthController {
             throw new IllegalStateException("AuthService is not available");
         }
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        AuthService authService = authServiceProvider.getIfAvailable();
+        if (authService == null) {
+            throw new IllegalStateException("AuthService is not available");
+        }
+        return authService.login(request);
     }
 }
