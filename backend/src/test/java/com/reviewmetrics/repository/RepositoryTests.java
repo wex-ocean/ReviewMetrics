@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -65,5 +68,51 @@ class RepositoryTests {
         bookmarkRepository.save(bookmark);
 
         assertThat(bookmarkRepository.existsById(bookmarkId)).isTrue();
+    }
+
+    @Test
+    void testFindByNameContainingIgnoreCaseWithPageableAndSpecialCharacters() {
+        Business b1 = new Business();
+        b1.setPlaceId("place_100_percent");
+        b1.setName("Cafe 100% Organic");
+        b1.setRating(new BigDecimal("4.5"));
+        b1.setReviewCount(10);
+        businessRepository.save(b1);
+
+        Business b2 = new Business();
+        b2.setPlaceId("place_1000");
+        b2.setName("Cafe 1000 Delights");
+        b2.setRating(new BigDecimal("4.0"));
+        b2.setReviewCount(20);
+        businessRepository.save(b2);
+
+        Business b3 = new Business();
+        b3.setPlaceId("place_underscore");
+        b3.setName("Super_Mart");
+        b3.setRating(new BigDecimal("4.2"));
+        b3.setReviewCount(15);
+        businessRepository.save(b3);
+
+        Business b4 = new Business();
+        b4.setPlaceId("place_letter");
+        b4.setName("SuperXMart");
+        b4.setRating(new BigDecimal("3.8"));
+        b4.setReviewCount(5);
+        businessRepository.save(b4);
+
+        // Case-insensitive partial match
+        Page<Business> partialMatch = businessRepository.findByNameContainingIgnoreCase("cafe", PageRequest.of(0, 10, Sort.by("name")));
+        assertThat(partialMatch.getContent()).extracting(Business::getName)
+                .containsExactly("Cafe 100% Organic", "Cafe 1000 Delights");
+
+        // % treated literally
+        Page<Business> percentMatch = businessRepository.findByNameContainingIgnoreCase("100%", PageRequest.of(0, 10));
+        assertThat(percentMatch.getContent()).extracting(Business::getName)
+                .containsExactly("Cafe 100% Organic");
+
+        // _ treated literally
+        Page<Business> underscoreMatch = businessRepository.findByNameContainingIgnoreCase("Super_", PageRequest.of(0, 10));
+        assertThat(underscoreMatch.getContent()).extracting(Business::getName)
+                .containsExactly("Super_Mart");
     }
 }
